@@ -1,0 +1,570 @@
+(() => {
+  function init(options = {}) {
+    const inputStage = options.root || document.querySelector('.input-stage');
+    const canvas = options.canvas || document.getElementById('christmas-candy-canvas');
+    const snowCanvas = options.snowCanvas || document.getElementById('christmas-candy-snowdrift');
+    const toggle = options.toggle === undefined
+      ? document.getElementById('christmas-candy-toggle')
+      : options.toggle;
+    if (!inputStage || !canvas || !snowCanvas) {
+      throw new Error('ChristmasCandy: input root and canvas elements are required.');
+    }
+    const context = canvas.getContext('2d');
+    const snowContext = snowCanvas.getContext('2d');
+    const types = ['snow', 'snow', 'snow', 'snow', 'snow', 'snow', 'snow', 'dust', 'star', 'candy', 'lollipop', 'tree', 'cane', 'stocking', 'bell', 'gingerbread', 'gift'];
+    const particles = [];
+    const snowHeights = new Float32Array(72);
+    const snowTargets = new Float32Array(72);
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let width = 0;
+    let height = 0;
+    let fallStart = 0;
+    let fallEnd = 0;
+    let snowWidth = 0;
+    let snowHeight = 44;
+    let snowLeft = 0;
+    let snowBase = 0;
+    let snowTargetBase = 0;
+    let snowAlpha = 1;
+    let snowMelting = false;
+    let animationFrame = 0;
+    let previousTime = 0;
+    let enabled = options.enabled ?? !motionQuery.matches;
+
+    function random(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function pickType() {
+      return types[Math.floor(Math.random() * types.length)];
+    }
+
+    function sizeFor(type) {
+      if (type === 'dust') return random(.7, 1.4);
+      if (type === 'snow') return random(1.2, 2.8);
+      if (type === 'star') return random(2.3, 3.8);
+      if (type === 'candy' || type === 'lollipop') return random(7, 9.5);
+      return random(8.5, 11.5);
+    }
+
+    function createParticle(initial = false) {
+      const type = pickType();
+      return {
+        type,
+        x: random(0, width),
+        y: initial ? random(fallStart, fallEnd) : random(fallStart - 30, fallStart - 8),
+        size: sizeFor(type),
+        speed: random(9, 24),
+        drift: random(5, 17),
+        phase: random(0, Math.PI * 2),
+        phaseSpeed: random(.25, .65),
+        rotation: ['snow', 'dust', 'star', 'candy'].includes(type) ? random(-Math.PI, Math.PI) : random(-.24, .24),
+        rotationSpeed: random(-.07, .07),
+        opacity: random(.48, .82),
+        variant: Math.random()
+      };
+    }
+
+    function populate() {
+      particles.length = 0;
+      const count = Math.max(18, Math.min(40, Math.round(width * height / 20000)));
+      for (let i = 0; i < count; i += 1) particles.push(createParticle(true));
+    }
+
+    function drawSnow(particle) {
+      context.fillStyle = '#dcecff';
+      context.beginPath();
+      context.arc(0, 0, particle.size * .48, 0, Math.PI * 2);
+      context.fill();
+      if (particle.size > 2) {
+        context.strokeStyle = 'rgba(220, 236, 255, .7)';
+        context.lineWidth = .45;
+        for (let i = 0; i < 3; i += 1) {
+          context.rotate(Math.PI / 3);
+          context.beginPath();
+          context.moveTo(-particle.size, 0);
+          context.lineTo(particle.size, 0);
+          context.stroke();
+        }
+      }
+    }
+
+    function drawStar(particle) {
+      const size = particle.size;
+      context.fillStyle = '#f6d79d';
+      context.shadowColor = 'rgba(247, 205, 133, .42)';
+      context.shadowBlur = 5;
+      context.beginPath();
+      context.moveTo(0, -size);
+      context.quadraticCurveTo(size * .16, -size * .16, size, 0);
+      context.quadraticCurveTo(size * .16, size * .16, 0, size);
+      context.quadraticCurveTo(-size * .16, size * .16, -size, 0);
+      context.quadraticCurveTo(-size * .16, -size * .16, 0, -size);
+      context.fill();
+    }
+
+    function drawCandy(particle) {
+      const size = particle.size;
+      context.fillStyle = '#b94b57';
+      context.beginPath();
+      context.moveTo(-size * .38, -size * .25);
+      context.lineTo(-size * .9, -size * .48);
+      context.lineTo(-size * .72, 0);
+      context.lineTo(-size * .9, size * .48);
+      context.lineTo(-size * .38, size * .25);
+      context.moveTo(size * .38, -size * .25);
+      context.lineTo(size * .9, -size * .48);
+      context.lineTo(size * .72, 0);
+      context.lineTo(size * .9, size * .48);
+      context.lineTo(size * .38, size * .25);
+      context.fill();
+
+      context.save();
+      context.beginPath();
+      context.arc(0, 0, size * .48, 0, Math.PI * 2);
+      context.clip();
+      context.fillStyle = '#f3eee5';
+      context.fillRect(-size * .5, -size * .5, size, size);
+      context.strokeStyle = '#c65460';
+      context.lineWidth = size * .18;
+      context.rotate(-.55);
+      for (let x = -size; x <= size; x += size * .4) {
+        context.beginPath();
+        context.moveTo(x, -size);
+        context.lineTo(x, size);
+        context.stroke();
+      }
+      context.restore();
+    }
+
+    function drawLollipop(particle) {
+      const size = particle.size;
+      context.strokeStyle = '#ddd4bf';
+      context.lineWidth = 1;
+      context.lineCap = 'round';
+      context.beginPath();
+      context.moveTo(size * .12, size * .38);
+      context.lineTo(size * .4, size * 1.05);
+      context.stroke();
+      context.fillStyle = '#fff1df';
+      context.beginPath();
+      context.arc(0, 0, size * .58, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = '#d94c5b';
+      context.lineWidth = size * .16;
+      context.beginPath();
+      context.arc(0, 0, size * .38, -.4, Math.PI * 1.45);
+      context.stroke();
+      context.beginPath();
+      context.arc(0, 0, size * .15, -.4, Math.PI * 1.5);
+      context.stroke();
+      context.fillStyle = '#b82e43';
+      context.beginPath();
+      context.ellipse(size * .03, size * .55, size * .25, size * .13, -.45, 0, Math.PI * 2);
+      context.ellipse(size * .36, size * .7, size * .25, size * .13, -.45, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    function drawTree(particle) {
+      const size = particle.size;
+      context.fillStyle = '#79513a';
+      context.beginPath();
+      context.roundRect(-size * .1, size * .6, size * .2, size * .42, size * .05);
+      context.fill();
+      for (let i = 2; i >= 0; i -= 1) {
+        const top = -size * .72 + i * size * .38;
+        const halfWidth = size * (.42 + i * .17);
+        const bottom = top + size * .7;
+        context.fillStyle = ['#6f9f79', '#4f8769', '#346e57'][i];
+        context.beginPath();
+        context.moveTo(0, top);
+        context.quadraticCurveTo(-halfWidth * .28, top + size * .3, -halfWidth, bottom);
+        context.quadraticCurveTo(0, bottom + size * .18, halfWidth, bottom);
+        context.quadraticCurveTo(halfWidth * .28, top + size * .3, 0, top);
+        context.fill();
+      }
+      const ornaments = [[-.34, .05, '#d84a58'], [.32, .26, '#e7c47b'], [-.48, .53, '#f4eee2'], [.42, .57, '#c83e50']];
+      for (const [x, y, color] of ornaments) {
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(x * size, y * size, size * .09, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.save();
+      context.translate(0, -size * .86);
+      drawStar({ size: size * .28 });
+      context.restore();
+    }
+
+    function drawCandyCane(particle) {
+      const size = particle.size;
+      context.lineCap = 'round';
+      context.strokeStyle = '#fff4e6';
+      context.lineWidth = size * .58;
+      context.beginPath();
+      context.moveTo(-size * .3, size * .95);
+      context.lineTo(-size * .3, -size * .35);
+      context.bezierCurveTo(-size * .3, -size * 1.12, size * .86, -size * 1.12, size * .86, -size * .35);
+      context.bezierCurveTo(size * .86, -size * .05, size * .7, size * .02, size * .48, size * .02);
+      context.stroke();
+      context.strokeStyle = '#cf3f50';
+      context.setLineDash([size * .35, size * .31]);
+      context.lineDashOffset = size * .1;
+      context.stroke();
+      context.setLineDash([]);
+    }
+
+    function drawStocking(particle) {
+      const size = particle.size;
+      context.fillStyle = particle.variant > .5 ? '#c93e50' : '#b82e43';
+      context.beginPath();
+      context.moveTo(-size * .48, -size * .62);
+      context.lineTo(size * .35, -size * .62);
+      context.lineTo(size * .23, size * .13);
+      context.bezierCurveTo(size * .2, size * .38, size * .62, size * .28, size * .78, size * .55);
+      context.bezierCurveTo(size, size * .88, size * .62, size * 1.05, size * .28, size * .94);
+      context.lineTo(-size * .38, size * .62);
+      context.bezierCurveTo(-size * .6, size * .5, -size * .52, size * .25, -size * .45, size * .08);
+      context.closePath();
+      context.fill();
+      context.fillStyle = '#f7f3e9';
+      context.beginPath();
+      context.roundRect(-size * .62, -size * .87, size * 1.1, size * .42, size * .15);
+      context.fill();
+      context.beginPath();
+      context.ellipse(size * .66, size * .72, size * .28, size * .2, -.45, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#7fa07b';
+      context.beginPath();
+      context.moveTo(-size * .1, -size * .05);
+      context.lineTo(size * .12, size * .15);
+      context.lineTo(-size * .08, size * .38);
+      context.lineTo(-size * .3, size * .15);
+      context.closePath();
+      context.fill();
+    }
+
+    function drawBell(particle) {
+      const size = particle.size;
+      context.fillStyle = '#deb65f';
+      context.beginPath();
+      context.moveTo(-size * .78, size * .52);
+      context.quadraticCurveTo(-size * .42, size * .25, -size * .42, -size * .25);
+      context.bezierCurveTo(-size * .42, -size * .9, size * .42, -size * .9, size * .42, -size * .25);
+      context.quadraticCurveTo(size * .42, size * .25, size * .78, size * .52);
+      context.quadraticCurveTo(0, size * .78, -size * .78, size * .52);
+      context.fill();
+      context.fillStyle = '#f4d98e';
+      context.beginPath();
+      context.ellipse(-size * .2, -size * .2, size * .1, size * .36, -.2, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#a77a35';
+      context.beginPath();
+      context.arc(0, size * .68, size * .16, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#c53a4c';
+      context.beginPath();
+      context.ellipse(-size * .28, -size * .76, size * .38, size * .2, .35, 0, Math.PI * 2);
+      context.ellipse(size * .28, -size * .76, size * .38, size * .2, -.35, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.arc(0, -size * .72, size * .15, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    function drawGingerbread(particle) {
+      const size = particle.size;
+      context.strokeStyle = '#b87c51';
+      context.lineWidth = size * .45;
+      context.lineCap = 'round';
+      context.beginPath();
+      context.moveTo(-size * .2, -size * .05);
+      context.lineTo(-size * .72, size * .22);
+      context.moveTo(size * .2, -size * .05);
+      context.lineTo(size * .72, size * .22);
+      context.moveTo(-size * .18, size * .48);
+      context.lineTo(-size * .44, size * .92);
+      context.moveTo(size * .18, size * .48);
+      context.lineTo(size * .44, size * .92);
+      context.stroke();
+      context.fillStyle = '#bd8257';
+      context.beginPath();
+      context.roundRect(-size * .34, -size * .27, size * .68, size * .9, size * .24);
+      context.fill();
+      context.beginPath();
+      context.arc(0, -size * .57, size * .44, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#302b29';
+      context.beginPath();
+      context.arc(-size * .15, -size * .63, size * .045, 0, Math.PI * 2);
+      context.arc(size * .15, -size * .63, size * .045, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = '#fff0d9';
+      context.lineWidth = size * .06;
+      context.beginPath();
+      context.arc(0, -size * .52, size * .2, .2, Math.PI - .2);
+      context.stroke();
+      context.fillStyle = '#d84552';
+      context.beginPath();
+      context.ellipse(-size * .13, -size * .16, size * .18, size * .1, .3, 0, Math.PI * 2);
+      context.ellipse(size * .13, -size * .16, size * .18, size * .1, -.3, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#f3d58c';
+      context.beginPath();
+      context.arc(0, size * .14, size * .06, 0, Math.PI * 2);
+      context.arc(0, size * .37, size * .06, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    function drawGift(particle) {
+      const size = particle.size;
+      context.fillStyle = particle.variant > .5 ? '#b93649' : '#477b65';
+      context.beginPath();
+      context.roundRect(-size * .72, -size * .5, size * 1.44, size * 1.25, size * .13);
+      context.fill();
+      context.fillStyle = particle.variant > .5 ? '#e5c17b' : '#e8d7b0';
+      context.fillRect(-size * .1, -size * .5, size * .2, size * 1.25);
+      context.fillRect(-size * .72, -size * .08, size * 1.44, size * .18);
+      context.strokeStyle = context.fillStyle;
+      context.lineWidth = size * .14;
+      context.beginPath();
+      context.ellipse(-size * .23, -size * .62, size * .28, size * .18, .45, 0, Math.PI * 2);
+      context.ellipse(size * .23, -size * .62, size * .28, size * .18, -.45, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = 'rgba(255, 255, 255, .2)';
+      context.beginPath();
+      context.roundRect(-size * .58, -size * .37, size * .16, size * .55, size * .06);
+      context.fill();
+    }
+
+    function drawParticle(particle) {
+      context.save();
+      context.translate(
+        particle.x + Math.sin(particle.phase) * particle.drift,
+        particle.y
+      );
+      context.rotate(particle.rotation);
+      const fadeOut = Math.max(0, Math.min(1, (fallEnd - particle.y) / 24));
+      context.globalAlpha = particle.opacity * fadeOut;
+      if (particle.type === 'snow') drawSnow(particle);
+      if (particle.type === 'dust') {
+        context.fillStyle = '#e9c98f';
+        context.beginPath();
+        context.arc(0, 0, particle.size, 0, Math.PI * 2);
+        context.fill();
+      }
+      if (particle.type === 'star') drawStar(particle);
+      if (particle.type === 'candy') drawCandy(particle);
+      if (particle.type === 'lollipop') drawLollipop(particle);
+      if (particle.type === 'tree') drawTree(particle);
+      if (particle.type === 'cane') drawCandyCane(particle);
+      if (particle.type === 'stocking') drawStocking(particle);
+      if (particle.type === 'bell') drawBell(particle);
+      if (particle.type === 'gingerbread') drawGingerbread(particle);
+      if (particle.type === 'gift') drawGift(particle);
+      context.restore();
+    }
+
+    function resetSnowdrift() {
+      snowHeights.fill(0);
+      snowTargets.fill(0);
+      snowBase = 0;
+      snowTargetBase = 0;
+      snowAlpha = 1;
+      snowMelting = false;
+      snowContext.clearRect(0, 0, snowWidth, snowHeight);
+    }
+
+    function resizeSnowdrift(pixelRatio) {
+      const bounds = snowCanvas.getBoundingClientRect();
+      snowWidth = bounds.width;
+      snowHeight = bounds.height;
+      snowLeft = bounds.left;
+      snowCanvas.width = Math.round(snowWidth * pixelRatio);
+      snowCanvas.height = Math.round(snowHeight * pixelRatio);
+      snowContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      resetSnowdrift();
+    }
+
+    function accumulateSnow(x) {
+      if (snowMelting || x < snowLeft || x > snowLeft + snowWidth) return;
+      const position = (x - snowLeft) / snowWidth * (snowTargets.length - 1);
+      const amount = random(.8, 1.15);
+      for (let offset = -3; offset <= 3; offset += 1) {
+        const index = Math.round(position) + offset;
+        if (index < 0 || index >= snowTargets.length) continue;
+        const weight = 1 - Math.abs(offset) / 4;
+        snowTargets[index] = Math.min(4.2, snowTargets[index] + amount * weight);
+      }
+      snowTargetBase = Math.min(5.2, snowTargetBase + .1);
+      if (snowTargetBase >= 5.2) snowMelting = true;
+    }
+
+    function snowCornerOffset(x) {
+      const radius = 22;
+      const edge = Math.min(x, snowWidth - x);
+      if (edge >= radius) return 0;
+      const distance = radius - edge;
+      return radius - Math.sqrt(Math.max(0, radius * radius - distance * distance));
+    }
+
+    function snowEdgeTaper(x) {
+      const progress = Math.max(0, Math.min(1, Math.min(x, snowWidth - x) / 22));
+      return progress * progress * (3 - 2 * progress);
+    }
+
+    function snowSurfaceY(index, step) {
+      const x = index * step;
+      const thickness = (snowBase + snowHeights[index]) * snowEdgeTaper(x);
+      return 18 + snowCornerOffset(x) - thickness;
+    }
+
+    function updateSnowdrift(delta) {
+      if (snowMelting) {
+        snowAlpha -= delta * .8;
+        if (snowAlpha <= 0) {
+          resetSnowdrift();
+          return;
+        }
+      }
+
+      const easing = Math.min(1, delta * 3.5);
+      snowBase += (snowTargetBase - snowBase) * easing;
+      let highest = snowBase;
+      for (let i = 0; i < snowHeights.length; i += 1) {
+        snowHeights[i] += (snowTargets[i] - snowHeights[i]) * easing;
+        highest = Math.max(highest, snowBase + snowHeights[i]);
+      }
+
+      snowContext.clearRect(0, 0, snowWidth, snowHeight);
+      if (highest < .025) return;
+      const step = snowWidth / (snowHeights.length - 1);
+      const gradient = snowContext.createLinearGradient(0, 18 - highest, 0, snowHeight);
+      gradient.addColorStop(0, '#ffffff');
+      gradient.addColorStop(1, '#e7eef6');
+      snowContext.save();
+      snowContext.globalAlpha = snowAlpha;
+      snowContext.fillStyle = gradient;
+      snowContext.shadowColor = 'rgba(255, 255, 255, .16)';
+      snowContext.shadowBlur = 2;
+      snowContext.beginPath();
+      snowContext.moveTo(0, snowSurfaceY(0, step));
+      for (let i = 1; i < snowHeights.length; i += 1) {
+        const x = i * step;
+        const y = snowSurfaceY(i, step);
+        const previousX = (i - 1) * step;
+        const previousY = snowSurfaceY(i - 1, step);
+        snowContext.quadraticCurveTo(previousX, previousY, (previousX + x) / 2, (previousY + y) / 2);
+      }
+      snowContext.lineTo(snowWidth, snowSurfaceY(snowHeights.length - 1, step));
+      for (let i = snowHeights.length - 1; i >= 0; i -= 1) {
+        const x = i * step;
+        const taper = snowEdgeTaper(x);
+        snowContext.lineTo(x, 18 + snowCornerOffset(x) + taper * 1.1);
+      }
+      snowContext.closePath();
+      snowContext.fill();
+      snowContext.restore();
+    }
+
+    function resize() {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      fallEnd = inputStage.getBoundingClientRect().top - 10;
+      fallStart = Math.min(height * .75, fallEnd - 80);
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      resizeSnowdrift(pixelRatio);
+      populate();
+      if (!enabled) context.clearRect(0, 0, width, height);
+    }
+
+    function draw(time) {
+      if (!enabled) return;
+      const delta = Math.min((time - previousTime) / 1000 || 0, .034);
+      previousTime = time;
+      context.clearRect(0, 0, width, height);
+      updateSnowdrift(delta);
+
+      for (let i = 0; i < particles.length; i += 1) {
+        const particle = particles[i];
+        particle.y += particle.speed * delta;
+        particle.phase += particle.phaseSpeed * delta;
+        particle.rotation += particle.rotationSpeed * delta;
+        if (particle.y > fallEnd) {
+          if (particle.type === 'snow') {
+            accumulateSnow(particle.x + Math.sin(particle.phase) * particle.drift);
+          }
+          particles[i] = createParticle();
+          continue;
+        }
+        drawParticle(particle);
+      }
+
+      animationFrame = requestAnimationFrame(draw);
+    }
+
+    function renderToggle() {
+      if (toggle) {
+        toggle.textContent = `🍬 圣诞糖果特效：${enabled ? '开' : '关'}`;
+        toggle.setAttribute('aria-pressed', String(enabled));
+      }
+      inputStage.classList.toggle('christmas-candy-off', !enabled);
+    }
+
+    function setEnabled(nextEnabled) {
+      enabled = nextEnabled;
+      cancelAnimationFrame(animationFrame);
+      previousTime = performance.now();
+      renderToggle();
+      if (enabled) {
+        animationFrame = requestAnimationFrame(draw);
+      } else {
+        context.clearRect(0, 0, width, height);
+        resetSnowdrift();
+      }
+    }
+
+    function handleToggle() {
+      setEnabled(!enabled);
+    }
+
+    function handleVisibilityChange() {
+      if (document.hidden) {
+        cancelAnimationFrame(animationFrame);
+      } else if (enabled) {
+        previousTime = performance.now();
+        animationFrame = requestAnimationFrame(draw);
+      }
+    }
+
+    function handleMotionChange(event) {
+      setEnabled(!event.matches);
+    }
+
+    function destroy() {
+      cancelAnimationFrame(animationFrame);
+      if (toggle) toggle.removeEventListener('click', handleToggle);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      motionQuery.removeEventListener('change', handleMotionChange);
+      context.clearRect(0, 0, width, height);
+      resetSnowdrift();
+      inputStage.classList.remove('christmas-candy-off');
+    }
+
+    if (toggle) toggle.addEventListener('click', handleToggle);
+    window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    motionQuery.addEventListener('change', handleMotionChange);
+
+    resize();
+    renderToggle();
+    if (enabled) animationFrame = requestAnimationFrame(draw);
+    return { setEnabled, resize, destroy };
+  }
+
+  window.ChristmasCandy = { init };
+})();

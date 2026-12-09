@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>圣诞糖果 · 聊天输入框特效预览</title>
+  <style>
+    /* 页面基础样式：仅用于本地预览 */
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: #eef4ff;
+      background:
+        radial-gradient(ellipse at 50% 110%, rgba(44, 71, 107, .22), transparent 48%),
+        radial-gradient(ellipse at 12% 4%, rgba(42, 79, 126, .2), transparent 37%),
+        radial-gradient(ellipse at 88% 16%, rgba(43, 53, 100, .16), transparent 34%),
+        linear-gradient(155deg, #081629 0%, #071221 55%, #050d19 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .34;
+      background-image:
+        radial-gradient(circle, rgba(224, 237, 255, .7) 0 .55px, transparent .9px),
+        radial-gradient(circle, rgba(177, 205, 239, .55) 0 .5px, transparent .85px);
+      background-position: 0 0, 61px 83px;
+      background-size: 173px 173px, 239px 239px;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(1, 6, 14, .32) 100%);
+    }
+
+    .preview-label {
+      position: fixed;
+      z-index: 3;
+      top: 27px;
+      left: 28px;
+      color: rgba(203, 220, 242, .42);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: .24em;
+      user-select: none;
+    }
+
+    .preview-label strong {
+      display: block;
+      margin-top: 7px;
+      color: rgba(232, 240, 251, .7);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: .12em;
+    }
+
+    .input-stage {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      bottom: 54px;
+      width: min(760px, calc(100vw - 40px));
+      height: 90px;
+      transform: translateX(-50%);
+      isolation: isolate;
+    }
+
+    .chat-input {
+      position: relative;
+      width: 100%;
+      height: 90px;
+      border: 1px solid rgba(177, 202, 233, .16);
+      border-radius: 22px;
+      background:
+        linear-gradient(115deg, rgba(255, 255, 255, .025), transparent 38%),
+        linear-gradient(145deg, rgba(22, 33, 51, .96), rgba(11, 19, 33, .97));
+      box-shadow:
+        0 24px 65px rgba(0, 0, 0, .38),
+        0 4px 14px rgba(0, 0, 0, .2),
+        inset 0 1px 0 rgba(255, 255, 255, .045);
+      backdrop-filter: blur(20px);
+      transition: border-color .25s ease, box-shadow .25s ease;
+    }
+
+    .chat-input textarea {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 25px 70px 20px 26px;
+      resize: none;
+      border: 0;
+      outline: 0;
+      color: #edf3fb;
+      background: transparent;
+      font: 14px/1.5 inherit;
+      letter-spacing: .01em;
+    }
+
+    .chat-input textarea::placeholder { color: rgba(194, 210, 232, .4); }
+
+    .chat-input:focus-within {
+      border-color: rgba(197, 218, 243, .28);
+      box-shadow:
+        0 24px 65px rgba(0, 0, 0, .38),
+        0 0 0 3px rgba(129, 165, 210, .055),
+        inset 0 1px 0 rgba(255, 255, 255, .055);
+    }
+
+    .send-button {
+      position: absolute;
+      z-index: 2;
+      right: 18px;
+      bottom: 18px;
+      display: grid;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      place-items: center;
+      border: 1px solid rgba(226, 235, 247, .1);
+      border-radius: 11px;
+      color: rgba(229, 238, 250, .68);
+      background: linear-gradient(145deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .035));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045);
+      cursor: pointer;
+      transition: color .2s ease, background .2s ease, transform .2s ease;
+    }
+
+    .send-button:hover {
+      color: #fff5e5;
+      background: rgba(255, 220, 165, .1);
+      transform: translateY(-1px);
+    }
+
+    .send-button svg { width: 15px; height: 15px; }
+
+    .effect-toggle {
+      position: fixed;
+      z-index: 4;
+      top: 20px;
+      right: 20px;
+      padding: 7px 11px;
+      border: 1px solid rgba(190, 213, 244, .13);
+      border-radius: 999px;
+      color: rgba(226, 236, 250, .68);
+      background: rgba(12, 24, 42, .58);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+      backdrop-filter: blur(14px);
+      font: 11px/1.4 inherit;
+      letter-spacing: .02em;
+      cursor: pointer;
+      transition: color .2s ease, background .2s ease, border-color .2s ease;
+    }
+
+    .effect-toggle:hover {
+      color: rgba(255, 244, 224, .9);
+      border-color: rgba(255, 220, 164, .25);
+      background: rgba(23, 37, 58, .82);
+    }
+
+    @media (max-width: 560px) {
+      .preview-label { top: 68px; left: 22px; }
+      .input-stage { bottom: 34px; }
+    }
+  </style>
+
+  <link rel="stylesheet" href="src/christmas-candy.css">
+</head>
+<body>
+  <div class="preview-label">ANTIGRAVITY · HOLIDAY EDITION<strong>圣诞糖果</strong></div>
+
+  <button class="effect-toggle" id="christmas-candy-toggle" type="button" aria-pressed="true">
+    🍬 圣诞糖果特效：开
+  </button>
+
+  <main class="input-stage" aria-label="聊天输入框预览">
+    <div class="christmas-candy-decoration" aria-hidden="true">
+      <div class="christmas-candy-cane"></div>
+      <div class="christmas-candy-frosting"></div>
+      <canvas class="christmas-candy-snowdrift" id="christmas-candy-snowdrift" aria-hidden="true"></canvas>
+      <span class="christmas-candy-ornament christmas-candy-ornament-red"></span>
+      <span class="christmas-candy-ornament christmas-candy-ornament-gold"></span>
+      <span class="christmas-candy-ornament christmas-candy-ornament-green"></span>
+
+      <svg class="christmas-candy-character christmas-candy-tree" viewBox="0 0 44 52">
+        <defs>
+          <linearGradient id="christmas-candy-tree-green" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#70a384"/>
+            <stop offset="1" stop-color="#285c4c"/>
+          </linearGradient>
+        </defs>
+        <path d="m22 2 2 4 4 .5-3 3 .8 4.3-3.8-2-3.8 2 .8-4.3-3-3 4-.5Z" fill="#e7c47b"/>
+        <path d="M22 9 12 23h5L8 35h28L27 23h5Z" fill="url(#christmas-candy-tree-green)"/>
+        <path d="M22 10 18 33h15L27 23h5Z" fill="#173f36" opacity=".2"/>
+        <path d="M13 26c6 3 12 3 19 0M11 34c8 3 15 3 23 0" fill="none" stroke="#d8ba7b" stroke-width=".8" opacity=".8"/>
+        <circle cx="16" cy="25" r="1.6" fill="#c94a57"/>
+        <circle cx="28" cy="29" r="1.5" fill="#e7c47b"/>
+        <circle cx="20" cy="35" r="1.5" fill="#f4f0e7"/>
+        <circle cx="31" cy="34" r="1.4" fill="#bd3f50"/>
+        <rect x="20" y="35" width="5" height="9" rx="1" fill="#765038"/>
+        <rect x="5" y="40" width="15" height="10" rx="2" fill="#a92e42"/>
+        <path d="M12.5 40v10M5 44h15" stroke="#e5c485" stroke-width="2"/>
+        <path d="M12.5 40c-7-1-5-6-1-4l1 4Zm0 0c7-1 5-6 1-4l-1 4Z" fill="#e5c485"/>
+        <rect x="24" y="42" width="14" height="8" rx="2" fill="#467563"/>
+        <path d="M31 42v8M24 45.5h14" stroke="#e8d6af" stroke-width="1.6"/>
+      </svg>
+
+      <svg class="christmas-candy-character christmas-candy-santa" viewBox="0 0 64 64">
+        <defs>
+          <linearGradient id="christmas-candy-santa-red" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#df5360"/>
+            <stop offset="1" stop-color="#a51f36"/>
+          </linearGradient>
+          <radialGradient id="christmas-candy-santa-skin" cx="35%" cy="28%" r="75%">
+            <stop offset="0" stop-color="#ffe0c8"/>
+            <stop offset="1" stop-color="#e9ae91"/>
+          </radialGradient>
+          <linearGradient id="christmas-candy-santa-white" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff"/>
+            <stop offset="1" stop-color="#dfe7ed"/>
+          </linearGradient>
+        </defs>
+        <path d="M13 26C14 12 25 4 37 6c10 1 13 9 18 14-8-1-12 3-14 8Z" fill="url(#christmas-candy-santa-red)"/>
+        <circle cx="55" cy="20" r="5" fill="url(#christmas-candy-santa-white)"/>
+        <circle cx="15" cy="36" r="4" fill="#e7ad90"/>
+        <circle cx="49" cy="36" r="4" fill="#e7ad90"/>
+        <ellipse cx="32" cy="34" rx="18" ry="17" fill="url(#christmas-candy-santa-skin)"/>
+        <path d="M14 37c-2 6 2 10 5 11-2 5 4 8 8 6 2 7 9 7 11 1 6 3 11-2 9-6 6-3 4-9 1-12-3 8-9 11-16 10-8 1-14-3-18-10Z" fill="url(#christmas-candy-santa-white)"/>
+        <rect x="10" y="23" width="44" height="10" rx="5" fill="url(#christmas-candy-santa-white)"/>
+        <path d="M21 31c2-2 5-2 7 0M37 31c2-2 5-2 7 0" fill="none" stroke="#f8fafb" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse cx="25.5" cy="35" rx="1.7" ry="2.1" fill="#252b32"/>
+        <ellipse cx="39" cy="35" rx="1.7" ry="2.1" fill="#252b32"/>
+        <circle cx="32.5" cy="39" r="2.6" fill="#df8f84"/>
+        <ellipse cx="27" cy="43" rx="6" ry="3" fill="#fbfcfc" transform="rotate(10 27 43)"/>
+        <ellipse cx="38" cy="43" rx="6" ry="3" fill="#fbfcfc" transform="rotate(-10 38 43)"/>
+        <path d="M30 47c2 1.5 4 1.5 6 0" fill="none" stroke="#9f5860" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+
+      <svg class="christmas-candy-character christmas-candy-reindeer" viewBox="0 0 68 64">
+        <defs>
+          <radialGradient id="christmas-candy-deer-brown" cx="34%" cy="27%" r="76%">
+            <stop offset="0" stop-color="#bd815b"/>
+            <stop offset="1" stop-color="#805036"/>
+          </radialGradient>
+          <radialGradient id="christmas-candy-deer-nose" cx="32%" cy="25%" r="70%">
+            <stop offset="0" stop-color="#f37b7c"/>
+            <stop offset=".45" stop-color="#d93f4b"/>
+            <stop offset="1" stop-color="#a51f33"/>
+          </radialGradient>
+        </defs>
+        <path d="M23 20 14 8m5 6-7-1m7 1 1-7m27 13 9-12m-5 6 7-1m-7 1-1-7" fill="none" stroke="#76503a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18 24C7 24 5 15 7 13c7-1 13 4 15 9m28 2c11 0 13-9 11-11-7-1-13 4-15 9" fill="#966245"/>
+        <path d="M16 20c-5 0-6-4-6-4 4 0 7 2 9 5m33-1c5 0 6-4 6-4-4 0-7 2-9 5" fill="#d69a7d"/>
+        <ellipse cx="34" cy="36" rx="20" ry="21" fill="url(#christmas-candy-deer-brown)"/>
+        <ellipse cx="34" cy="44" rx="13" ry="10" fill="#ddb08a"/>
+        <ellipse cx="27" cy="33" rx="2" ry="2.5" fill="#24272a"/>
+        <ellipse cx="42" cy="33" rx="2" ry="2.5" fill="#24272a"/>
+        <circle cx="26.4" cy="32.2" r=".55" fill="#fff"/>
+        <circle cx="41.4" cy="32.2" r=".55" fill="#fff"/>
+        <circle cx="34" cy="40" r="4.7" fill="url(#christmas-candy-deer-nose)"/>
+        <path d="M34 45v2m0 0c-2 2-4 2-6 0m6 0c2 2 4 2 6 0" fill="none" stroke="#855847" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M19 54c9 4 21 4 30 0l1 6c-10 4-22 4-32 0Z" fill="#b52d40"/>
+        <path d="m45 57 6 7-7-2-3-5" fill="#962337"/>
+      </svg>
+      <i class="christmas-candy-spark"></i>
+      <i class="christmas-candy-spark"></i>
+    </div>
+    <div class="chat-input">
+      <textarea aria-label="聊天消息" placeholder="给 Antigravity 发送消息…"></textarea>
+      <button class="send-button" type="button" aria-label="发送消息">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 12 14-7-4.5 14-3-5.5L5 12Z"></path>
+          <path d="M11.5 13.5 19 5"></path>
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <canvas class="christmas-candy-canvas" id="christmas-candy-canvas" aria-hidden="true"></canvas>
+
+  <script src="src/christmas-candy.js"></script>
+  <script>
+    const christmasCandy = ChristmasCandy.init();
+  </script>
+</body>
+</html>
