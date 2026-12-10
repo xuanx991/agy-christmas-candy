@@ -1,10 +1,8 @@
 # 🎄 AGY Christmas Candy
 
-A lightweight Christmas candy effect for chat inputs, built with Canvas, SVG, and vanilla CSS/JavaScript.
+A lightweight Christmas candy effect for the Antigravity chat composer, built with Canvas, SVG, and vanilla CSS/JavaScript.
 
-轻量、零依赖的聊天输入框圣诞特效，使用 Canvas、SVG 和原生 CSS/JavaScript 实现。
-
-![preview](preview.png)
+轻量、零依赖的 Antigravity 聊天输入框圣诞特效，使用 Canvas、SVG 和原生 CSS/JavaScript 实现，可作为独立插件运行，无需安装 AGY Beautify。
 
 [English](#english) · [中文](#中文)
 
@@ -13,16 +11,70 @@ A lightweight Christmas candy effect for chat inputs, built with Canvas, SVG, an
 ### Features
 
 - Candy-cane trim, glass ornaments, a swaying Santa, a reindeer, and a tiny Christmas tree.
-- Sparse toy particles and snowflakes fall only above the input.
-- Snow gradually gathers along the rounded input edge, fades away, and starts again.
-- Responsive, dependency-free, and does not block pointer events.
-- Respects the system's reduced-motion preference.
+- Sparse toy particles and snowflakes fall above the input; snow gradually gathers along its rounded edge.
+- Runs as a standard standalone Antigravity plugin with no AGY Beautify dependency.
+- Detects both AGY Beautify's runtime and its existing Christmas DOM instance, yields to it, and never creates a second effect.
+- Responsive, dependency-free, and does not block input or pointer events.
+- Respects the system's reduced-motion preference. Hover near the reindeer to reveal the on/off toggle.
 
-### Preview
+### Method 1: Preview `preview.html` directly in a browser
 
-Open `preview.html` in a browser. No build step or local server is required.
+Open `preview.html` in any modern browser. No installation, build step, or local server is required.
 
-### Use
+```bash
+git clone --depth 1 https://github.com/xuanx991/agy-christmas-candy.git
+open agy-christmas-candy/preview.html
+```
+
+On Linux, replace `open` with `xdg-open`; on Windows, open the file from Explorer.
+
+### Method 2: One-click installation into Antigravity
+
+Requirements: Antigravity, Node.js 22 or newer, and Bash. The remote installer also needs `curl` and `tar`. It works natively on macOS/Linux and through Git Bash or WSL on Windows.
+
+Install directly from GitHub:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xuanx991/agy-christmas-candy/main/install.sh | bash
+```
+
+Or install with Git from a clean working directory:
+
+```bash
+git clone --depth 1 https://github.com/xuanx991/agy-christmas-candy.git && ./agy-christmas-candy/install.sh
+```
+
+Both commands install the standard plugin to:
+
+```text
+~/.gemini/config/plugins/agy-christmas-candy
+```
+
+Restart Antigravity after installation. The plugin has no web UI, MCP server, hooks, or package dependencies.
+
+Uninstall directly from GitHub:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xuanx991/agy-christmas-candy/main/uninstall.sh | bash
+```
+
+If you have a local clone or an installed copy, you can also run:
+
+```bash
+./uninstall.sh
+# or
+~/.gemini/config/plugins/agy-christmas-candy/uninstall.sh
+```
+
+Restart Antigravity after uninstalling. Only the `agy-christmas-candy` directory is removed.
+
+### Using with AGY Beautify
+
+You can keep both plugins enabled. This plugin checks for `globalThis.__agyBeautifyRuntime` and `#agy-beautify-christmas-candy` before every synchronization. If either exists, it destroys and removes its own effect; when Beautify's effect disappears, the standalone effect can resume. Its own `globalThis.__agyChristmasCandyRuntime` guard also prevents repeated injection by the same plugin.
+
+The installer and uninstaller never modify AGY Beautify, Antigravity's application files, or `app.asar`.
+
+### Use in another web project
 
 1. Copy `src/christmas-candy.css` and `src/christmas-candy.js` into your project.
 2. Copy the `.input-stage` decoration markup and `#christmas-candy-canvas` from `preview.html`. The toggle is optional.
@@ -39,7 +91,7 @@ Open `preview.html` in a browser. No build step or local server is required.
 </script>
 ```
 
-For desktop webviews, inject the CSS and markup first, then run the JavaScript after the DOM is ready. Snow alignment and corner radius are measured from `.chat-input` automatically; pass `surface` in `init()` to target a different bordered element.
+Snow alignment and corner radius are measured from `.chat-input` automatically; pass `surface` in `init()` to target a different bordered element.
 
 ```js
 effect.setEnabled(false); // Turn the effect off
@@ -53,15 +105,70 @@ effect.destroy();         // Stop animation and remove event listeners
 ### 特效内容
 
 - 拐杖糖细边、玻璃彩球、轻轻摇头的圣诞老人、驯鹿和迷你圣诞树。
-- 小玩具与雪花只在输入框上方稀疏飘落，不遮挡输入和点击。
-- 雪花沿输入框圆角逐渐堆积，雪条变厚后自然淡出，再重新循环。
-- 零依赖、响应式，并适配系统“减少动态效果”设置。
+- 小玩具与雪花在输入框上方稀疏飘落，并沿输入框圆角逐渐堆积。
+- 可作为标准 Antigravity 独立插件运行，不依赖 AGY Beautify。
+- 同时检测 Beautify 运行时和已有圣诞 DOM 实例，检测到后主动避让，不会重复创建特效。
+- 零依赖、响应式，不阻挡输入和点击，并适配系统“减少动态效果”设置。
+- 鼠标靠近驯鹿可显示特效开关。
 
-### 本地预览
+### 方式一：浏览器直接预览 `preview.html`
 
-直接用浏览器打开 `preview.html`，无需安装依赖或启动服务。
+用任意现代浏览器直接打开 `preview.html`，无需安装依赖、构建或启动本地服务。
 
-### 接入使用
+```bash
+git clone --depth 1 https://github.com/xuanx991/agy-christmas-candy.git
+open agy-christmas-candy/preview.html
+```
+
+Linux 可将 `open` 换成 `xdg-open`；Windows 可直接在资源管理器中打开该文件。
+
+### 方式二：一键安装到 Antigravity
+
+环境要求：Antigravity、Node.js 22 或更新版本、Bash。远程安装还需要 `curl` 和 `tar`；macOS/Linux 可直接执行，Windows 可通过 Git Bash 或 WSL 执行。
+
+从 GitHub 一键安装：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xuanx991/agy-christmas-candy/main/install.sh | bash
+```
+
+也可以在干净目录中使用 Git 安装：
+
+```bash
+git clone --depth 1 https://github.com/xuanx991/agy-christmas-candy.git && ./agy-christmas-candy/install.sh
+```
+
+两种方式都会将标准插件安装到：
+
+```text
+~/.gemini/config/plugins/agy-christmas-candy
+```
+
+安装后重启 Antigravity。插件不包含 Web UI、MCP 服务、hooks 或第三方包依赖。
+
+从 GitHub 一键卸载：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xuanx991/agy-christmas-candy/main/uninstall.sh | bash
+```
+
+如果已有本地仓库或安装目录，也可以执行：
+
+```bash
+./uninstall.sh
+# 或
+~/.gemini/config/plugins/agy-christmas-candy/uninstall.sh
+```
+
+卸载后重启 Antigravity。脚本只会删除 `agy-christmas-candy` 目录。
+
+### 与 AGY Beautify 同时开启
+
+两个插件可以同时保持启用。本插件每次同步前都会检查 `globalThis.__agyBeautifyRuntime` 和 `#agy-beautify-christmas-candy`；只要检测到其中一个，就会销毁并移除自己的特效。Beautify 的圣诞实例消失后，独立特效可以继续运行。自身的 `globalThis.__agyChristmasCandyRuntime` 守卫也会防止同一插件重复注入。
+
+安装与卸载脚本不会修改 AGY Beautify、Antigravity 应用文件或 `app.asar`。
+
+### 接入其他 Web 项目
 
 1. 将 `src/christmas-candy.css` 和 `src/christmas-candy.js` 复制到你的项目。
 2. 从 `preview.html` 复制 `.input-stage` 内的装饰结构，以及 `#christmas-candy-canvas`；右上角开关可按需保留。
@@ -78,7 +185,7 @@ effect.destroy();         // Stop animation and remove event listeners
 </script>
 ```
 
-注入桌面软件时，请先注入 CSS 和装饰 DOM，再执行 JavaScript。模块会自动读取 `.chat-input` 的位置与圆角；如果黑色边框使用其他元素，可在 `init()` 中通过 `surface` 指定。
+模块会自动读取 `.chat-input` 的位置与圆角；如果边框使用其他元素，可在 `init()` 中通过 `surface` 指定。
 
 ```js
 effect.setEnabled(false); // 关闭特效
@@ -91,7 +198,15 @@ effect.destroy();         // 停止动画并移除事件监听
 
 ```text
 agy-christmas-candy/
-├── preview.html
+├── plugin.json                         # Antigravity plugin manifest / 插件清单
+├── install.sh                          # Local or curl-based installer / 本地及 curl 安装
+├── uninstall.sh                        # One-click uninstaller / 一键卸载
+├── preview.html                        # Browser preview / 浏览器预览
+├── sidecars/christmas_candy/
+│   ├── sidecar.json                    # Standalone sidecar manifest / 独立 sidecar 清单
+│   ├── server.mjs                      # Minimal CDP injector / 极简 CDP 注入器
+│   ├── runtime.mjs                     # Lifecycle and conflict guards / 生命周期与冲突守卫
+│   └── decoration.html                 # Shared SVG decorations / 共享 SVG 装饰
 ├── src/
 │   ├── christmas-candy.css
 │   └── christmas-candy.js

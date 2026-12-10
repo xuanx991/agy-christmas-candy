@@ -1,0 +1,10 @@
+{
+  "command": "node",
+  "args": [
+    "server.mjs"
+  ],
+  "display_name": "AGY Christmas Candy",
+  "description": "Standalone Christmas candy injector for Antigravity. No AGY Beautify dependency, web UI, MCP server, or hooks.",
+  "has_web_ui": false,
+  "restart_policy": "always"
+}

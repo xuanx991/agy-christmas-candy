@@ -1,0 +1,10 @@
+{
+  "name": "agy-christmas-candy",
+  "displayName": "AGY Christmas Candy",
+  "version": "1.0.0",
+  "description": "Standalone zero-dependency Christmas candy effect for the Antigravity chat composer. Works with or without AGY Beautify and automatically yields to an existing Beautify Christmas effect.",
+  "suggestedPrompts": [
+    "圣诞糖果插件如何开关特效？",
+    "How do I preview or uninstall AGY Christmas Candy?"
+  ]
+}
