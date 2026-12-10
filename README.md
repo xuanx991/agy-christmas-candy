@@ -39,7 +39,7 @@ Open `preview.html` in a browser. No build step or local server is required.
 </script>
 ```
 
-For desktop webviews, inject the CSS and markup first, then run the JavaScript after the DOM is ready. The input root should be positioned and use a 22px corner radius to match the snow curve.
+For desktop webviews, inject the CSS and markup first, then run the JavaScript after the DOM is ready. Snow alignment and corner radius are measured from `.chat-input` automatically; pass `surface` in `init()` to target a different bordered element.
 
 ```js
 effect.setEnabled(false); // Turn the effect off
@@ -78,7 +78,7 @@ effect.destroy();         // Stop animation and remove event listeners
 </script>
 ```
 
-注入桌面软件时，请先注入 CSS 和装饰 DOM，再执行 JavaScript。输入框根节点需要设置定位，并使用 22px 圆角，以匹配积雪边缘的弧度。
+注入桌面软件时，请先注入 CSS 和装饰 DOM，再执行 JavaScript。模块会自动读取 `.chat-input` 的位置与圆角；如果黑色边框使用其他元素，可在 `init()` 中通过 `surface` 指定。
 
 ```js
 effect.setEnabled(false); // 关闭特效

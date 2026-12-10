@@ -9,12 +9,13 @@
     if (!inputStage || !canvas || !snowCanvas) {
       throw new Error('ChristmasCandy: input root and canvas elements are required.');
     }
+    const inputSurface = options.surface || inputStage.querySelector('.chat-input') || inputStage;
     const context = canvas.getContext('2d');
     const snowContext = snowCanvas.getContext('2d');
     const types = ['snow', 'snow', 'snow', 'snow', 'snow', 'snow', 'snow', 'dust', 'star', 'candy', 'lollipop', 'tree', 'cane', 'stocking', 'bell', 'gingerbread', 'gift'];
     const particles = [];
-    const snowHeights = new Float32Array(72);
-    const snowTargets = new Float32Array(72);
+    const snowHeights = new Float32Array(256);
+    const snowTargets = new Float32Array(256);
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let width = 0;
     let height = 0;
@@ -23,6 +24,8 @@
     let snowWidth = 0;
     let snowHeight = 44;
     let snowLeft = 0;
+    let snowRadiusLeft = 22;
+    let snowRadiusRight = 22;
     let snowBase = 0;
     let snowTargetBase = 0;
     let snowAlpha = 1;
@@ -376,6 +379,16 @@
     }
 
     function resizeSnowdrift(pixelRatio) {
+      const rootBounds = inputStage.getBoundingClientRect();
+      const surfaceBounds = inputSurface.getBoundingClientRect();
+      const surfaceStyle = window.getComputedStyle(inputSurface);
+      snowRadiusLeft = parseFloat(surfaceStyle.borderTopLeftRadius) || 22;
+      snowRadiusRight = parseFloat(surfaceStyle.borderTopRightRadius) || 22;
+      snowCanvas.style.left = `${surfaceBounds.left - rootBounds.left}px`;
+      snowCanvas.style.top = `${surfaceBounds.top - rootBounds.top - 18}px`;
+      snowCanvas.style.width = `${surfaceBounds.width}px`;
+      snowCanvas.style.height = `${Math.max(snowRadiusLeft, snowRadiusRight) + 22}px`;
+      snowCanvas.style.right = 'auto';
       const bounds = snowCanvas.getBoundingClientRect();
       snowWidth = bounds.width;
       snowHeight = bounds.height;
@@ -390,10 +403,12 @@
       if (snowMelting || x < snowLeft || x > snowLeft + snowWidth) return;
       const position = (x - snowLeft) / snowWidth * (snowTargets.length - 1);
       const amount = random(.8, 1.15);
-      for (let offset = -3; offset <= 3; offset += 1) {
+      const sampleSize = snowWidth / (snowTargets.length - 1);
+      const spread = Math.max(3, Math.min(12, Math.round(24 / sampleSize)));
+      for (let offset = -spread; offset <= spread; offset += 1) {
         const index = Math.round(position) + offset;
         if (index < 0 || index >= snowTargets.length) continue;
-        const weight = 1 - Math.abs(offset) / 4;
+        const weight = 1 - Math.abs(offset) / (spread + 1);
         snowTargets[index] = Math.min(4.2, snowTargets[index] + amount * weight);
       }
       snowTargetBase = Math.min(5.2, snowTargetBase + .1);
@@ -401,15 +416,19 @@
     }
 
     function snowCornerOffset(x) {
-      const radius = 22;
-      const edge = Math.min(x, snowWidth - x);
+      const isLeft = x < snowWidth / 2;
+      const radius = isLeft ? snowRadiusLeft : snowRadiusRight;
+      const edge = isLeft ? x : snowWidth - x;
       if (edge >= radius) return 0;
       const distance = radius - edge;
       return radius - Math.sqrt(Math.max(0, radius * radius - distance * distance));
     }
 
     function snowEdgeTaper(x) {
-      const progress = Math.max(0, Math.min(1, Math.min(x, snowWidth - x) / 22));
+      const isLeft = x < snowWidth / 2;
+      const radius = isLeft ? snowRadiusLeft : snowRadiusRight;
+      const edge = isLeft ? x : snowWidth - x;
+      const progress = Math.max(0, Math.min(1, edge / radius));
       return progress * progress * (3 - 2 * progress);
     }
 
@@ -460,7 +479,7 @@
       for (let i = snowHeights.length - 1; i >= 0; i -= 1) {
         const x = i * step;
         const taper = snowEdgeTaper(x);
-        snowContext.lineTo(x, 18 + snowCornerOffset(x) + taper * 1.1);
+        snowContext.lineTo(x, 18 + snowCornerOffset(x) + taper * 1.6);
       }
       snowContext.closePath();
       snowContext.fill();
@@ -471,7 +490,7 @@
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      fallEnd = inputStage.getBoundingClientRect().top - 10;
+      fallEnd = inputSurface.getBoundingClientRect().top - 10;
       fallStart = Math.min(height * .75, fallEnd - 80);
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
