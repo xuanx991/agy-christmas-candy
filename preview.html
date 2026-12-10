@@ -163,7 +163,18 @@
       font: 11px/1.4 inherit;
       letter-spacing: .02em;
       cursor: pointer;
-      transition: color .2s ease, background .2s ease, border-color .2s ease;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: color .2s ease, background .2s ease, border-color .2s ease, opacity .2s ease, transform .2s ease, visibility .2s ease;
+    }
+
+    .effect-toggle.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
     }
 
     .effect-toggle:hover {

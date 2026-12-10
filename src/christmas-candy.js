@@ -10,6 +10,8 @@
       throw new Error('ChristmasCandy: input root and canvas elements are required.');
     }
     const inputSurface = options.surface || inputStage.querySelector('.chat-input') || inputStage;
+    const decoration = inputStage.querySelector('.christmas-candy-decoration');
+    const reindeer = inputStage.querySelector('.christmas-candy-reindeer');
     const context = canvas.getContext('2d');
     const snowContext = snowCanvas.getContext('2d');
     const types = ['snow', 'snow', 'snow', 'snow', 'snow', 'snow', 'snow', 'dust', 'star', 'candy', 'lollipop', 'tree', 'cane', 'stocking', 'bell', 'gingerbread', 'gift'];
@@ -31,7 +33,10 @@
     let snowAlpha = 1;
     let snowMelting = false;
     let animationFrame = 0;
+    let revealFrame = 0;
+    let occlusionTimer = 0;
     let previousTime = 0;
+    let occluded = false;
     let enabled = options.enabled ?? !motionQuery.matches;
 
     function random(min, max) {
@@ -500,8 +505,59 @@
       if (!enabled) context.clearRect(0, 0, width, height);
     }
 
+    function start() {
+      if (!animationFrame && enabled && !occluded && !document.hidden) {
+        previousTime = performance.now();
+        animationFrame = requestAnimationFrame(draw);
+      }
+    }
+
+    function isInputOccluded() {
+      const rect = inputSurface.getBoundingClientRect();
+      if (!rect.width || !rect.height) return true;
+      const cx = Math.min(window.innerWidth - 1, Math.max(0, rect.left + rect.width * 0.5));
+      const cy = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height * 0.5));
+      const hit = document.elementFromPoint(cx, cy);
+      return Boolean(hit && !inputSurface.contains(hit) && !hit.contains(inputSurface));
+    }
+
+    function setOccluded(nextOccluded) {
+      if (occluded === nextOccluded) return;
+      occluded = nextOccluded;
+      cancelAnimationFrame(revealFrame);
+      revealFrame = 0;
+      const effectElements = decoration ? [canvas, decoration] : [canvas];
+      if (occluded) {
+        for (const element of effectElements) {
+          element.style.opacity = '0';
+          element.style.display = 'none';
+        }
+        if (toggle) toggle.classList.remove('visible');
+        cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+        return;
+      }
+      for (const element of effectElements) {
+        element.style.transition = 'opacity 0.16s ease';
+        element.style.opacity = '0';
+        element.style.display = '';
+        void element.offsetWidth;
+      }
+      revealFrame = requestAnimationFrame(() => {
+        revealFrame = 0;
+        if (occluded) return;
+        for (const element of effectElements) element.style.opacity = '1';
+      });
+      start();
+    }
+
+    function syncOcclusion() {
+      setOccluded(isInputOccluded());
+    }
+
     function draw(time) {
-      if (!enabled) return;
+      animationFrame = 0;
+      if (!enabled || occluded || document.hidden) return;
       const delta = Math.min((time - previousTime) / 1000 || 0, .034);
       previousTime = time;
       context.clearRect(0, 0, width, height);
@@ -536,10 +592,10 @@
     function setEnabled(nextEnabled) {
       enabled = nextEnabled;
       cancelAnimationFrame(animationFrame);
-      previousTime = performance.now();
+      animationFrame = 0;
       renderToggle();
       if (enabled) {
-        animationFrame = requestAnimationFrame(draw);
+        start();
       } else {
         context.clearRect(0, 0, width, height);
         resetSnowdrift();
@@ -550,12 +606,27 @@
       setEnabled(!enabled);
     }
 
+    function handlePointerMove(event) {
+      if (!reindeer || !toggle || occluded) return;
+      const x = event.clientX;
+      const y = event.clientY;
+      const rect = reindeer.getBoundingClientRect();
+      const pad = 20;
+      const nearReindeer = x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad;
+      let onToggle = false;
+      if (toggle.classList.contains('visible')) {
+        const toggleRect = toggle.getBoundingClientRect();
+        onToggle = x >= toggleRect.left - 6 && x <= toggleRect.right + 6 && y >= toggleRect.top - 6 && y <= toggleRect.bottom + 6;
+      }
+      toggle.classList.toggle('visible', nearReindeer || onToggle);
+    }
+
     function handleVisibilityChange() {
       if (document.hidden) {
         cancelAnimationFrame(animationFrame);
-      } else if (enabled) {
-        previousTime = performance.now();
-        animationFrame = requestAnimationFrame(draw);
+        animationFrame = 0;
+      } else {
+        start();
       }
     }
 
@@ -565,23 +636,37 @@
 
     function destroy() {
       cancelAnimationFrame(animationFrame);
-      if (toggle) toggle.removeEventListener('click', handleToggle);
+      cancelAnimationFrame(revealFrame);
+      window.clearInterval(occlusionTimer);
+      if (toggle) {
+        toggle.removeEventListener('click', handleToggle);
+        toggle.classList.remove('visible');
+      }
+      window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       motionQuery.removeEventListener('change', handleMotionChange);
       context.clearRect(0, 0, width, height);
       resetSnowdrift();
+      for (const element of decoration ? [canvas, decoration] : [canvas]) {
+        element.style.display = '';
+        element.style.opacity = '';
+        element.style.transition = '';
+      }
       inputStage.classList.remove('christmas-candy-off');
     }
 
     if (toggle) toggle.addEventListener('click', handleToggle);
+    if (reindeer && toggle) window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
     document.addEventListener('visibilitychange', handleVisibilityChange);
     motionQuery.addEventListener('change', handleMotionChange);
 
     resize();
     renderToggle();
-    if (enabled) animationFrame = requestAnimationFrame(draw);
+    syncOcclusion();
+    occlusionTimer = window.setInterval(syncOcclusion, 250);
+    start();
     return { setEnabled, resize, destroy };
   }
 
