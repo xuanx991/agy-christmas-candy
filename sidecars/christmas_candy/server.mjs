@@ -188,11 +188,11 @@ function getProductRoots(dataDir) {
 
 export function createComposerOriginResolver(productRoots = [], env = process.env) {
   let session = null;
-  return async function composerOrigin() {
+  return async function composerOrigins() {
     const address = env.ANTIGRAVITY_LS_ADDRESS;
     const token = env.ANTIGRAVITY_CSRF_TOKEN;
     const match = /^(127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})$/.exec(address || '');
-    if (!match || +match[2] > 65535 || !token) return null;
+    if (!match || +match[2] > 65535 || !token) return [];
     for (const root of productRoots) {
       let hub;
       try {
@@ -200,10 +200,18 @@ export function createComposerOriginResolver(productRoots = [], env = process.en
       } catch {
         continue;
       }
-      if (hub?.httpPort !== +match[2] || !Number.isInteger(hub.httpsPort) || hub.httpsPort < 1 || hub.httpsPort > 65535) continue;
-      const origin = new URL(`https://127.0.0.1:${hub.httpsPort}`).origin;
-      if (session?.verified && session.address === address && session.token === token && session.origin === origin) {
-        return origin;
+      if (hub?.httpPort !== +match[2]) continue;
+      const origins = [];
+      if (Number.isInteger(hub.httpPort) && hub.httpPort >= 1 && hub.httpPort <= 65535) {
+        origins.push(new URL(`http://127.0.0.1:${hub.httpPort}`).origin);
+      }
+      if (Number.isInteger(hub.httpsPort) && hub.httpsPort >= 1 && hub.httpsPort <= 65535) {
+        origins.push(new URL(`https://127.0.0.1:${hub.httpsPort}`).origin);
+      }
+      if (!origins.length) continue;
+      const originsKey = origins.join(',');
+      if (session?.verified && session.address === address && session.token === token && session.originsKey === originsKey) {
+        return origins;
       }
       try {
         const res = await loopbackFetch(`http://${match[1]}:${match[2]}/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary`, {
@@ -214,13 +222,13 @@ export function createComposerOriginResolver(productRoots = [], env = process.en
         });
         await res.body?.cancel();
         if (res.ok) {
-          session = { address, token, origin, verified: true };
-          return origin;
+          session = { address, token, originsKey, verified: true };
+          return origins;
         }
       } catch {}
-      return null;
+      return [];
     }
-    return null;
+    return [];
   };
 }
 
@@ -401,10 +409,10 @@ export function startChristmasCandyInjector({
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const targets = await res.json();
-        const origin = await composerOrigin();
+        const origins = await composerOrigin();
         cachedPages = targets.filter(target => {
-          if (!origin || target?.type !== 'page' || typeof target.id !== 'string' || !target.id
-            || !URL.canParse(target.url) || !isSameLoopbackOrigin(target.url, origin)
+          if (!origins.length || target?.type !== 'page' || typeof target.id !== 'string' || !target.id
+            || !URL.canParse(target.url) || !origins.some(origin => isSameLoopbackOrigin(target.url, origin))
             || !URL.canParse(target.webSocketDebuggerUrl)) return false;
           const ws = new URL(target.webSocketDebuggerUrl);
           return ws.protocol === 'ws:'
@@ -417,7 +425,7 @@ export function startChristmasCandyInjector({
         lastListAt = now;
         const ids = new Set(cachedPages.map(target => target.id));
         for (const [id, entry] of sockets) {
-          if (!ids.has(id) || !isSameLoopbackOrigin(entry.origin, origin)) retire(entry, id);
+          if (!ids.has(id) || !origins.some(origin => isSameLoopbackOrigin(entry.origin, origin))) retire(entry, id);
         }
         logOnce('');
         return cachedPages;
