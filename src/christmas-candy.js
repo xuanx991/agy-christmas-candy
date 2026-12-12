@@ -37,7 +37,7 @@
     let occlusionTimer = 0;
     let previousTime = 0;
     let occluded = false;
-    let enabled = options.enabled ?? !motionQuery.matches;
+    let enabled = options.enabled ?? true;
 
     function random(min, max) {
       return min + Math.random() * (max - min);
@@ -645,7 +645,6 @@
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      motionQuery.removeEventListener('change', handleMotionChange);
       context.clearRect(0, 0, width, height);
       resetSnowdrift();
       for (const element of decoration ? [canvas, decoration] : [canvas]) {
@@ -660,7 +659,6 @@
     if (reindeer && toggle) window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    motionQuery.addEventListener('change', handleMotionChange);
 
     resize();
     renderToggle();

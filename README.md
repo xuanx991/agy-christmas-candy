@@ -14,8 +14,8 @@ A lightweight Christmas candy effect for the Antigravity chat composer, built wi
 - Sparse toy particles and snowflakes fall above the input; snow gradually gathers along its rounded edge.
 - Runs as a standard standalone Antigravity plugin with no AGY Beautify dependency.
 - Detects both AGY Beautify's runtime and its existing Christmas DOM instance, yields to it, and never creates a second effect.
-- Responsive, dependency-free, and does not block input or pointer events.
-- Respects the system's reduced-motion preference. Hover near the reindeer to reveal the on/off toggle.
+- Responsive, dependency-free, and does not block input or pointer events. Hover near the reindeer to reveal the on/off toggle.
+- Compatible with Antigravity v2.40.0+ and earlier versions.
 
 ### Method 1: Preview `preview.html` directly in a browser
 
@@ -108,7 +108,7 @@ effect.destroy();         // Stop animation and remove event listeners
 - 小玩具与雪花在输入框上方稀疏飘落，并沿输入框圆角逐渐堆积。
 - 可作为标准 Antigravity 独立插件运行，不依赖 AGY Beautify。
 - 同时检测 Beautify 运行时和已有圣诞 DOM 实例，检测到后主动避让，不会重复创建特效。
-- 零依赖、响应式，不阻挡输入和点击，并适配系统“减少动态效果”设置。
+- 零依赖、响应式，不阻挡输入和点击；已兼容 Antigravity v2.40.0+ 及旧版。
 - 鼠标靠近驯鹿可显示特效开关。
 
 ### 方式一：浏览器直接预览 `preview.html`
@@ -123,6 +123,8 @@ open agy-christmas-candy/preview.html
 Linux 可将 `open` 换成 `xdg-open`；Windows 可直接在资源管理器中打开该文件。
 
 ### 方式二：一键安装到 Antigravity
+
+> **安装避坑提示**：请直接通过终端或手动复制到插件目录安装，**不要**把文件夹拖进对话框让 Antigravity AI 代为安装（会被内置安全策略拦截）；安装完成后请**完全退出并重启** Antigravity。
 
 环境要求：Antigravity、Node.js 22 或更新版本、Bash。远程安装还需要 `curl` 和 `tar`；macOS/Linux 可直接执行，Windows 可通过 Git Bash 或 WSL 执行。
 

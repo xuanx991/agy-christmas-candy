@@ -183,8 +183,3 @@
   from { opacity: .25; transform: scale(.7); }
   to { opacity: .85; transform: scale(1.2); }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .christmas-candy-spark,
-  .christmas-candy-santa { animation: none; }
-}
