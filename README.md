@@ -170,6 +170,13 @@ curl -fsSL https://raw.githubusercontent.com/xuanx991/agy-christmas-candy/main/u
 
 安装与卸载脚本不会修改 AGY Beautify、Antigravity 应用文件或 `app.asar`。
 
+### Windows 用户必看（装完不显示 / 报错怎么办）
+
+1. **开启调试端口（最常见）**：Windows 版 Antigravity 默认直接双击图标启动时未开启 `DevToolsActivePort` 调试通道，挂件无法注入到输入框。
+   - 右键桌面上的 Antigravity 快捷方式 → **属性** → 在「目标(T)」栏最后面先加一个**空格**，再粘贴 `--remote-debugging-port=9222` → 点击确定。
+   - **完全退出 Antigravity 后，通过这个快捷方式重新打开**即可。
+2. **安装 Node.js**：如果后台提示找不到 `node` 或 `ELECTRON_RUN_AS_NODE` 相关报错，请先前往 [Node.js 官网](https://nodejs.org/) 下载并安装 **LTS 长期支持版**，装完后重启 Antigravity 即可。
+
 ### 接入其他 Web 项目
 
 1. 将 `src/christmas-candy.css` 和 `src/christmas-candy.js` 复制到你的项目。
