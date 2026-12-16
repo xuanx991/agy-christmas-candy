@@ -532,7 +532,15 @@
       const cx = Math.min(window.innerWidth - 1, Math.max(0, rect.left + rect.width * 0.5));
       const cy = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height * 0.5));
       const hit = document.elementFromPoint(cx, cy);
-      return Boolean(hit && !inputSurface.contains(hit) && !hit.contains(inputSurface));
+      if (hit && !inputSurface.contains(hit) && !hit.contains(inputSurface)) return true;
+      const popups = document.querySelectorAll('[role="listbox"], [role="menu"], [role="dialog"], [data-radix-popper-content-wrapper], [data-floating-ui-portal]');
+      for (let i = 0; i < popups.length; i++) {
+        const pRect = popups[i].getBoundingClientRect();
+        if (pRect.width > rect.width * 0.55 && pRect.height > 20 && pRect.bottom > rect.top - 260 && pRect.top < rect.bottom) {
+          return true;
+        }
+      }
+      return false;
     }
 
     function setOccluded(nextOccluded) {
