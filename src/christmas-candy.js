@@ -37,7 +37,15 @@
     let occlusionTimer = 0;
     let previousTime = 0;
     let occluded = false;
-    let enabled = options.enabled ?? true;
+    const MODE_KEY = 'agy_active_input_widget';
+    const isModeChristmas = () => {
+      try {
+        return localStorage.getItem(MODE_KEY) === 'christmas';
+      } catch {
+        return false;
+      }
+    };
+    let enabled = isModeChristmas();
 
     function random(min, max) {
       return min + Math.random() * (max - min);
@@ -527,7 +535,7 @@
       cancelAnimationFrame(revealFrame);
       revealFrame = 0;
       const effectElements = decoration ? [canvas, decoration] : [canvas];
-      if (occluded) {
+      if (occluded || !enabled) {
         for (const element of effectElements) {
           element.style.opacity = '0';
           element.style.display = 'none';
@@ -545,7 +553,7 @@
       }
       revealFrame = requestAnimationFrame(() => {
         revealFrame = 0;
-        if (occluded) return;
+        if (occluded || !enabled) return;
         for (const element of effectElements) element.style.opacity = '1';
       });
       start();
@@ -587,6 +595,16 @@
         toggle.setAttribute('aria-pressed', String(enabled));
       }
       inputStage.classList.toggle('christmas-candy-off', !enabled);
+      const effectElements = decoration ? [canvas, decoration] : [canvas];
+      for (const element of effectElements) {
+        if (!enabled) {
+          element.style.opacity = '0';
+          element.style.display = 'none';
+        } else if (!occluded) {
+          element.style.display = '';
+          element.style.opacity = '1';
+        }
+      }
     }
 
     function setEnabled(nextEnabled) {
@@ -634,6 +652,11 @@
       setEnabled(!event.matches);
     }
 
+    function handleModeChange(e) {
+      const m = e?.detail || (() => { try { return localStorage.getItem(MODE_KEY); } catch { return ''; } })();
+      setEnabled(m === 'christmas');
+    }
+
     function destroy() {
       cancelAnimationFrame(animationFrame);
       cancelAnimationFrame(revealFrame);
@@ -644,6 +667,16 @@
       }
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('agy-input-widget-change', handleModeChange);
+      window.removeEventListener('storage', handleModeChange);
+      const reg = window.__AGY_WIDGET_REGISTRY__;
+      if (Array.isArray(reg)) {
+        const idx = reg.findIndex(item => item.id === 'christmas');
+        if (idx !== -1) {
+          reg.splice(idx, 1);
+          window.dispatchEvent(new CustomEvent('agy-widget-registry-change'));
+        }
+      }
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       context.clearRect(0, 0, width, height);
       resetSnowdrift();
@@ -655,9 +688,14 @@
       inputStage.classList.remove('christmas-candy-off');
     }
 
-    if (toggle) toggle.addEventListener('click', handleToggle);
-    if (reindeer && toggle) window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('agy-input-widget-change', handleModeChange);
+    window.addEventListener('storage', handleModeChange);
+    const reg = (window.__AGY_WIDGET_REGISTRY__ = window.__AGY_WIDGET_REGISTRY__ || []);
+    if (!reg.some(item => item.id === 'christmas')) {
+      reg.push({ id: 'christmas', label: '圣诞糖果', order: 20 });
+      window.dispatchEvent(new CustomEvent('agy-widget-registry-change'));
+    }
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     resize();

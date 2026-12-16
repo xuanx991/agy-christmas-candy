@@ -16,7 +16,7 @@ export function pageInstallChristmasCandyRuntime(owner, hash, css, decorationHtm
   let lastRectSignature = '';
 
   const hasConflict = () => Boolean(
-    globalThis.__agyBeautifyRuntime || document.getElementById(beautifyHostId)
+    document.getElementById(beautifyHostId)
   );
 
   const findTarget = () => {
