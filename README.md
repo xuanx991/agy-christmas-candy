@@ -226,3 +226,8 @@ agy-christmas-candy/
 ## License / 开源协议
 
 Released under the [MIT License](LICENSE). / 基于 [MIT 协议](LICENSE) 开源。
+
+
+## 更新日志
+
+* **挂件胶囊自动注册/注销**：新增全局挂件注册表（`window.__AGY_WIDGET_REGISTRY__`）支持，插件挂载或卸载时会自动在输入栏切换胶囊中添加或移除「圣诞糖果」选项，无需手动维护列表。
