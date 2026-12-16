@@ -85,7 +85,8 @@
 
     function populate() {
       particles.length = 0;
-      const count = Math.max(18, Math.min(40, Math.round(width * height / 20000)));
+      const spanWidth = Math.max(200, fallRight - fallLeft);
+      const count = Math.max(8, Math.min(16, Math.round(spanWidth / 55)));
       for (let i = 0; i < count; i += 1) particles.push(createParticle(true));
     }
 
