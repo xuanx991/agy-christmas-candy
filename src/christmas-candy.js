@@ -22,6 +22,8 @@
     let width = 0;
     let height = 0;
     let fallStart = 0;
+    let fallLeft = 0;
+    let fallRight = 0;
     let fallEnd = 0;
     let snowWidth = 0;
     let snowHeight = 44;
@@ -67,7 +69,7 @@
       const type = pickType();
       return {
         type,
-        x: random(0, width),
+        x: random(fallLeft, fallRight),
         y: initial ? random(fallStart, fallEnd) : random(fallStart - 30, fallStart - 8),
         size: sizeFor(type),
         speed: random(9, 24),
@@ -503,7 +505,10 @@
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      fallEnd = inputSurface.getBoundingClientRect().top - 10;
+      const surfaceRect = inputSurface.getBoundingClientRect();
+      fallLeft = surfaceRect.left + 12;
+      fallRight = Math.max(fallLeft + 40, surfaceRect.right - 12);
+      fallEnd = surfaceRect.top - 10;
       fallStart = Math.min(height * .75, fallEnd - 80);
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
