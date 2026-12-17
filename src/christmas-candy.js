@@ -1,4 +1,50 @@
 (() => {
+  const WIDGET_VERSION = '1.0.0';
+  const GITHUB_REPO = 'xuanx991/agy-christmas-candy';
+  const DISMISS_KEY = 'agy_christmas_candy_dismissed_version';
+
+  function compareVersions(a, b) {
+    const pa = String(a).replace(/^v/i, '').split('.').map(Number);
+    const pb = String(b).replace(/^v/i, '').split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) return diff;
+    }
+    return 0;
+  }
+
+  function isDismissedVersion(version) {
+    try { return localStorage.getItem(DISMISS_KEY) === String(version); } catch { return false; }
+  }
+
+  function dismissVersion(version) {
+    try { localStorage.setItem(DISMISS_KEY, String(version)); } catch {}
+  }
+
+  function fetchLatestVersion(onFound) {
+    fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.tag_name) {
+          const latest = String(data.tag_name).replace(/^v/i, '');
+          if (compareVersions(latest, WIDGET_VERSION) > 0) {
+            onFound(latest, data.html_url || `https://github.com/${GITHUB_REPO}/releases`);
+          }
+          return null;
+        }
+        return fetch(`https://raw.githubusercontent.com/${GITHUB_REPO}/main/plugin.json`).then((r) => (r.ok ? r.json() : null));
+      })
+      .then((pkg) => {
+        if (pkg && pkg.version) {
+          const latest = String(pkg.version).replace(/^v/i, '');
+          if (compareVersions(latest, WIDGET_VERSION) > 0) {
+            onFound(latest, `https://github.com/${GITHUB_REPO}`);
+          }
+        }
+      })
+      .catch(() => {});
+  }
+
   function init(options = {}) {
     const inputStage = options.root || document.querySelector('.input-stage');
     const canvas = options.canvas || document.getElementById('christmas-candy-canvas');
@@ -10,6 +56,126 @@
       throw new Error('ChristmasCandy: input root and canvas elements are required.');
     }
     const inputSurface = options.surface || inputStage.querySelector('.chat-input') || inputStage;
+    let updateInfo = null;
+    let updatePill = null;
+    let menuUpdateLink = null;
+
+    function isDarkTheme() {
+      const bg = getComputedStyle(document.body).backgroundColor || '';
+      const m = bg.match(/\d+/g);
+      if (m && m.length >= 3) {
+        const lum = 0.299 * Number(m[0]) + 0.587 * Number(m[1]) + 0.114 * Number(m[2]);
+        return lum < 128;
+      }
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    function syncUpdateUI() {
+      const canShow = Boolean(updateInfo && enabled && !occluded);
+      const dismissed = updateInfo ? isDismissedVersion(updateInfo.version) : false;
+      // 方案 A：首次未忽略时，在圣诞挂件上显示横版一条线双按钮胶囊
+      if (canShow && !dismissed) {
+        if (!updatePill) {
+          const dark = isDarkTheme();
+          updatePill = document.createElement('div');
+          updatePill.className = 'agy-widget-update-pill';
+          updatePill.style.cssText = [
+            'position:absolute', 'top:-34px', 'right:76px', 'z-index:20',
+            'pointer-events:auto', 'display:inline-flex', 'align-items:center', 'gap:8px',
+            dark ? 'background:rgba(30,32,40,0.94)' : 'background:rgba(255,255,255,0.94)',
+            dark ? 'border:1px solid rgba(244,63,94,0.35)' : 'border:1px solid rgba(225,29,72,0.24)',
+            'padding:4px 6px 4px 12px', 'border-radius:999px',
+            'font-size:11.5px', 'line-height:1.2', 'white-space:nowrap',
+            'backdrop-filter:blur(12px)', '-webkit-backdrop-filter:blur(12px)',
+            dark ? 'box-shadow:0 6px 18px rgba(0,0,0,0.38)' : 'box-shadow:0 4px 14px rgba(190,45,72,0.10),0 1px 3px rgba(0,0,0,0.05)'
+          ].join(';');
+
+          const label = document.createElement('span');
+          label.style.cssText = [
+            'display:inline-flex', 'align-items:center', 'gap:6px',
+            'font-weight:600',
+            dark ? 'color:#f3f4f6' : 'color:#1f2329'
+          ].join(';');
+          label.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:#f43f5e;flex-shrink:0;"></span><span>有新版 v${updateInfo.version}</span>`;
+
+          const updateBtn = document.createElement('a');
+          updateBtn.href = updateInfo.url;
+          updateBtn.target = '_blank';
+          updateBtn.rel = 'noopener noreferrer';
+          updateBtn.textContent = '立即更新';
+          updateBtn.style.cssText = [
+            'display:inline-flex', 'align-items:center', 'justify-content:center',
+            'padding:3px 10px', 'border-radius:999px',
+            'background:#f43f5e', 'color:#ffffff', 'font-weight:600',
+            'text-decoration:none', 'cursor:pointer', 'transition:opacity 0.15s ease'
+          ].join(';');
+          updateBtn.addEventListener('mouseenter', () => { updateBtn.style.opacity = '0.88'; });
+          updateBtn.addEventListener('mouseleave', () => { updateBtn.style.opacity = '1'; });
+
+          const laterBtn = document.createElement('button');
+          laterBtn.type = 'button';
+          laterBtn.title = '稍后提醒（收进悬停菜单）';
+          laterBtn.textContent = '稍后更新';
+          laterBtn.style.cssText = [
+            'border:none', 'display:inline-flex', 'align-items:center', 'justify-content:center',
+            'padding:3px 10px', 'border-radius:999px',
+            dark ? 'background:rgba(255,255,255,0.10)' : 'background:#f3f4f6',
+            dark ? 'color:#d1d5db' : 'color:#4b5563',
+            'font-size:11.5px', 'font-weight:500', 'cursor:pointer', 'transition:opacity 0.15s ease'
+          ].join(';');
+          laterBtn.addEventListener('mouseenter', () => { laterBtn.style.opacity = '0.82'; });
+          laterBtn.addEventListener('mouseleave', () => { laterBtn.style.opacity = '1'; });
+          laterBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dismissVersion(updateInfo.version);
+            syncUpdateUI();
+          });
+
+          updatePill.appendChild(label);
+          updatePill.appendChild(updateBtn);
+          updatePill.appendChild(laterBtn);
+          inputStage.appendChild(updatePill);
+        }
+        updatePill.style.display = 'inline-flex';
+      } else if (updatePill) {
+        updatePill.style.display = 'none';
+      }
+
+      // 方案 B：点「稍后更新」后，将更新提醒收进悬停菜单（toggle）里
+      if (toggle) {
+        if (canShow && dismissed) {
+          if (!menuUpdateLink) {
+            menuUpdateLink = document.createElement('a');
+            menuUpdateLink.href = updateInfo.url;
+            menuUpdateLink.target = '_blank';
+            menuUpdateLink.rel = 'noopener noreferrer';
+            menuUpdateLink.style.cssText = [
+              'display:inline-flex', 'align-items:center', 'gap:4px', 'margin-left:8px',
+              'padding:1px 6px', 'border-radius:999px', 'background:#fff1f2',
+              'color:#e11d48', 'font-size:10.5px', 'font-weight:600', 'text-decoration:none'
+            ].join(';');
+            menuUpdateLink.innerHTML = `<span style="width:5px;height:5px;border-radius:50%;background:#e11d48;"></span><span>有新版 v${updateInfo.version}</span>`;
+            menuUpdateLink.addEventListener('click', (e) => e.stopPropagation());
+          }
+          if (!toggle.contains(menuUpdateLink)) toggle.appendChild(menuUpdateLink);
+        } else if (menuUpdateLink && toggle.contains(menuUpdateLink)) {
+          menuUpdateLink.remove();
+        }
+      }
+    }
+
+    const checkForUpdates = () => {
+      if (document.hidden) return;
+      fetchLatestVersion((latest, url) => {
+        if (!updateInfo || updateInfo.version !== latest) {
+          updateInfo = { version: latest, url };
+          syncUpdateUI();
+        }
+      });
+    };
+    checkForUpdates();
+    const updateTimer = window.setInterval(checkForUpdates, 6 * 60 * 60 * 1000);
     const decoration = inputStage.querySelector('.christmas-candy-decoration');
     const reindeer = inputStage.querySelector('.christmas-candy-reindeer');
     const context = canvas.getContext('2d');
@@ -575,6 +741,7 @@
           element.style.display = 'none';
         }
         if (toggle) toggle.classList.remove('visible');
+        syncUpdateUI();
         cancelAnimationFrame(animationFrame);
         animationFrame = 0;
         return;
@@ -589,6 +756,7 @@
         revealFrame = 0;
         if (occluded || !enabled) return;
         for (const element of effectElements) element.style.opacity = '1';
+        syncUpdateUI();
       });
       start();
     }
@@ -628,6 +796,7 @@
         toggle.textContent = `🍬 圣诞糖果特效：${enabled ? '开' : '关'}`;
         toggle.setAttribute('aria-pressed', String(enabled));
       }
+      syncUpdateUI();
       inputStage.classList.toggle('christmas-candy-off', !enabled);
       const effectElements = decoration ? [canvas, decoration] : [canvas];
       for (const element of effectElements) {
