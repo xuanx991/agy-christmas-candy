@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -8,6 +8,24 @@ import { pageInstallChristmasCandyRuntime } from './runtime.mjs';
 
 const INTERVAL_MS = 1500;
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ACTIVE_WIDGET_FILE = join(homedir(), '.gemini', 'config', 'agy-widget-active.json');
+
+function readSavedWidgetMode() {
+  try {
+    const parsed = JSON.parse(readFileSync(ACTIVE_WIDGET_FILE, 'utf8'));
+    return typeof parsed?.mode === 'string' && parsed.mode ? parsed.mode : '';
+  } catch {
+    return '';
+  }
+}
+
+function writeSavedWidgetMode(mode) {
+  if (!mode || typeof mode !== 'string') return;
+  try {
+    mkdirSync(dirname(ACTIVE_WIDGET_FILE), { recursive: true });
+    writeFileSync(ACTIVE_WIDGET_FILE, JSON.stringify({ mode, updatedAt: Date.now() }, null, 2), 'utf8');
+  } catch {}
+}
 const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
 function loopbackFetch(input, init = {}) {
@@ -458,6 +476,10 @@ export function startChristmasCandyInjector({
             await stop();
             return;
           }
+          const savedMode = readSavedWidgetMode();
+          if (savedMode) {
+            await evaluate(entry, entry.context, `(() => { try { if (!localStorage.getItem('agy_active_input_widget')) localStorage.setItem('agy_active_input_widget', ${JSON.stringify(savedMode)}); } catch {} })()`);
+          }
           if (!status || status.owner !== owner || status.hash !== bundle.hash) {
             const installed = await evaluate(entry, entry.context, bundle.code);
             if (installed === 'superseded') {
@@ -467,6 +489,10 @@ export function startChristmasCandyInjector({
             if (!installed) continue;
           } else {
             await evaluate(entry, entry.context, 'globalThis.__agyChristmasCandyRuntime.sync()');
+          }
+          const pageMode = await evaluate(entry, entry.context, `(() => { try { return localStorage.getItem('agy_active_input_widget') || ''; } catch { return ''; } })()`);
+          if (pageMode && pageMode !== readSavedWidgetMode()) {
+            writeSavedWidgetMode(pageMode);
           }
           logOnce('');
         } catch (error) {

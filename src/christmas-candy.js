@@ -208,9 +208,14 @@
     const MODE_KEY = 'agy_active_input_widget';
     const isModeChristmas = () => {
       try {
-        return localStorage.getItem(MODE_KEY) === 'christmas';
+        const v = localStorage.getItem(MODE_KEY);
+        if (!v) {
+          localStorage.setItem(MODE_KEY, 'christmas');
+          return true;
+        }
+        return v === 'christmas';
       } catch {
-        return false;
+        return true;
       }
     };
     let enabled = isModeChristmas();
