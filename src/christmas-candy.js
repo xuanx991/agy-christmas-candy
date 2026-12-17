@@ -1,5 +1,5 @@
 (() => {
-  const WIDGET_VERSION = '1.0.0';
+  const WIDGET_VERSION = '1.0.1';
   const GITHUB_REPO = 'xuanx991/agy-christmas-candy';
   const DISMISS_KEY = 'agy_christmas_candy_dismissed_version';
 
@@ -820,6 +820,11 @@
       cancelAnimationFrame(animationFrame);
       animationFrame = 0;
       renderToggle();
+      if (inputStage) {
+        inputStage.querySelectorAll('.agy-widget-update-pill').forEach((el) => {
+          el.style.display = enabled ? 'inline-flex' : 'none';
+        });
+      }
       if (enabled) {
         start();
       } else {
@@ -888,6 +893,9 @@
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       context.clearRect(0, 0, width, height);
       resetSnowdrift();
+      if (inputStage) {
+        inputStage.querySelectorAll('.agy-widget-update-pill').forEach((el) => el.remove());
+      }
       for (const element of decoration ? [canvas, decoration] : [canvas]) {
         element.style.display = '';
         element.style.opacity = '';

@@ -1,7 +1,7 @@
 {
   "name": "agy-christmas-candy",
   "displayName": "AGY Christmas Candy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "圣诞糖果输入框氛围挂件，轻量独立插件",
   "suggestedPrompts": [
     "圣诞糖果插件如何开关特效？",
