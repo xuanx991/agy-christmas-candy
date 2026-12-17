@@ -533,11 +533,31 @@
       const cy = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height * 0.5));
       const hit = document.elementFromPoint(cx, cy);
       if (hit && !inputSurface.contains(hit) && !hit.contains(inputSurface)) return true;
-      const popups = document.querySelectorAll('[role="listbox"], [role="menu"], [role="dialog"], [data-radix-popper-content-wrapper], [data-floating-ui-portal]');
+      const popups = document.querySelectorAll('[role="listbox"], [role="menu"], [role="dialog"], [role="alert"], [role="status"], [data-radix-popper-content-wrapper], [data-floating-ui-portal], [class*="alert" i], [class*="toast" i], [class*="banner" i], [class*="error" i]');
       for (let i = 0; i < popups.length; i++) {
         const pRect = popups[i].getBoundingClientRect();
         if (pRect.width > rect.width * 0.55 && pRect.height > 20 && pRect.bottom > rect.top - 260 && pRect.top < rect.bottom) {
           return true;
+        }
+      }
+      let cur = inputSurface;
+      for (let d = 0; d < 5 && cur; d++, cur = cur.parentElement) {
+        const parent = cur.parentElement;
+        if (!parent) break;
+        const children = parent.children;
+        for (let i = 0; i < children.length; i++) {
+          const sib = children[i];
+          if (sib === cur || sib.contains(inputSurface) || sib === decoration || sib === canvas) continue;
+          const st = getComputedStyle(sib);
+          if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) <= 0.05) continue;
+          if (st.overflowY === 'auto' || st.overflowY === 'scroll') continue;
+          const sRect = sib.getBoundingClientRect();
+          if (sRect.width > rect.width * 0.55 && sRect.height >= 28 && sRect.height <= 180 && sRect.bottom >= rect.top - 48 && sRect.bottom <= rect.top + 16) {
+            const txt = (sib.textContent || '').trim();
+            if (txt.length > 0 && txt.length < 260 && sib.querySelector('button') && sib.querySelector('svg')) {
+              return true;
+            }
+          }
         }
       }
       return false;
