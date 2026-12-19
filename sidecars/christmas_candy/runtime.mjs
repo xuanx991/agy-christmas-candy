@@ -93,14 +93,24 @@ export function pageInstallChristmasCandyRuntime(owner, hash, css, decorationHtm
   };
 
   const create = () => {
+    host = document.createElement('div');
+    host.id = hostId;
+    host.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;';
+    const shadow = host.attachShadow({ mode: 'open' });
+
     style = document.createElement('style');
     style.id = 'agy-christmas-candy-style';
     style.textContent = `${css}\n` + `
-      #agy-christmas-candy .agy-christmas-candy-stage {
+      :host {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .agy-christmas-candy-stage {
         position: fixed;
         pointer-events: none;
       }
-      #agy-christmas-candy .christmas-candy-toggle {
+      .christmas-candy-toggle {
         position: absolute;
         top: -66px;
         right: 12px;
@@ -120,39 +130,38 @@ export function pageInstallChristmasCandyRuntime(owner, hash, css, decorationHtm
         transform: translateY(4px);
         transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
       }
-      #agy-christmas-candy .christmas-candy-toggle.visible {
+      .christmas-candy-toggle.visible {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
         transform: translateY(0);
       }
-      #agy-christmas-candy .christmas-candy-toggle:hover {
+      .christmas-candy-toggle:hover {
         color: #fff4e0;
         border-color: rgba(255, 220, 164, .35);
         background: rgba(23, 37, 58, .9);
       }
     `;
-    document.head.appendChild(style);
+    shadow.appendChild(style);
 
-    host = document.createElement('div');
-    host.id = hostId;
-    host.style.cssText = 'position:fixed;inset:0;z-index:30;pointer-events:none;';
-    host.innerHTML = `
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = `
       <canvas class="christmas-candy-canvas" id="christmas-candy-canvas" aria-hidden="true"></canvas>
       <div class="input-stage agy-christmas-candy-stage">
         <div class="christmas-candy-decoration" aria-hidden="true">${decorationHtml}</div>
         <button class="christmas-candy-toggle" id="christmas-candy-toggle" type="button" aria-pressed="true"></button>
       </div>
     `;
+    while (wrapper.firstChild) shadow.appendChild(wrapper.firstChild);
     document.documentElement.appendChild(host);
-    stage = host.querySelector('.agy-christmas-candy-stage');
+    stage = shadow.querySelector('.agy-christmas-candy-stage');
     position();
     effect = window.ChristmasCandy.init({
       root: stage,
       surface: target,
-      canvas: host.querySelector('#christmas-candy-canvas'),
-      snowCanvas: host.querySelector('#christmas-candy-snowdrift'),
-      toggle: host.querySelector('#christmas-candy-toggle'),
+      canvas: shadow.querySelector('#christmas-candy-canvas'),
+      snowCanvas: shadow.querySelector('#christmas-candy-snowdrift'),
+      toggle: shadow.querySelector('#christmas-candy-toggle'),
     });
     resizeObserver = new ResizeObserver(() => {
       if (position()) effect?.resize();

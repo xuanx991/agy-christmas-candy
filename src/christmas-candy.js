@@ -1,5 +1,5 @@
 (() => {
-  const WIDGET_VERSION = '1.0.1';
+  const WIDGET_VERSION = '1.0.2';
   const GITHUB_REPO = 'xuanx991/agy-christmas-candy';
   const DISMISS_KEY = 'agy_christmas_candy_dismissed_version';
 
